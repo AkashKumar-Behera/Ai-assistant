@@ -25,7 +25,7 @@ from PyQt6.QtGui import (
 from PyQt6.QtWidgets import (
     QApplication, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
     QMainWindow, QPushButton, QScrollArea, QSizePolicy, QTextEdit,
-    QVBoxLayout, QWidget, QProgressBar,
+    QVBoxLayout, QWidget, QProgressBar, QGridLayout,
 )
 
 def _base_dir() -> Path:
@@ -1095,15 +1095,12 @@ class MainWindow(QMainWindow):
         body.setContentsMargins(0, 0, 0, 0)
         body.setSpacing(12)
 
-        self._left_panel = self._build_left_panel()
-        body.addWidget(self._left_panel, stretch=0)
-
         self.hud = HudCanvas(face_path)
         self.hud.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        body.addWidget(self.hud, stretch=5)
+        body.addWidget(self.hud, stretch=7)
 
         self._right_panel = self._build_right_panel()
-        body.addWidget(self._right_panel, stretch=0)
+        body.addWidget(self._right_panel, stretch=3)
 
         root.addLayout(body, stretch=1)
 
@@ -1253,76 +1250,6 @@ class MainWindow(QMainWindow):
         self._clock_lbl.setText(time.strftime("%H:%M:%S"))
         self._date_lbl.setText(time.strftime("%a %d %b %Y"))
 
-    def _build_left_panel(self) -> QWidget:
-        w = QWidget()
-        w.setFixedWidth(_LEFT_W)
-        w.setStyleSheet("background: transparent; border: none;")
-        lay = QVBoxLayout(w)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(6)
-
-        # Integrated Clock
-        self._clock_lbl = QLabel("00:00:00")
-        self._clock_lbl.setFont(QFont("Courier New", 14, QFont.Weight.Bold))
-        self._clock_lbl.setStyleSheet(f"color: {C.PRI}; background: transparent; border: none;")
-        self._clock_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        lay.addWidget(self._clock_lbl)
-
-        self._date_lbl = QLabel("")
-        self._date_lbl.setFont(QFont("Courier New", 7))
-        self._date_lbl.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent; border: none;")
-        self._date_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        lay.addWidget(self._date_lbl)
-
-        lay.addSpacing(10)
-
-        hdr = QLabel("◈ SYS MONITOR")
-        hdr.setFont(QFont("Courier New", 7, QFont.Weight.Bold))
-        hdr.setStyleSheet(f"color: {C.PRI}; background: transparent; "
-                          f"border-bottom: 1px solid {C.BORDER}; padding-bottom: 4px;")
-        lay.addWidget(hdr)
-        lay.addSpacing(2)
-
-        self._bar_cpu = MetricBar("CPU", C.PRI)
-        self._bar_mem = MetricBar("MEM", C.ACC2)
-        self._bar_net = MetricBar("NET", C.GREEN)
-        self._bar_gpu = MetricBar("GPU", C.ACC)
-        self._bar_tmp = MetricBar("TMP", "#ff6688")
-
-        for bar in [self._bar_cpu, self._bar_mem, self._bar_net,
-                    self._bar_gpu, self._bar_tmp]:
-            lay.addWidget(bar)
-
-        lay.addSpacing(4)
-
-        info_panel = QWidget()
-        info_panel.setStyleSheet(
-            f"background: rgba(4, 19, 41, 140); border: 1px solid rgba(0, 225, 255, 30); border-radius: 6px;"
-        )
-        ip_lay = QVBoxLayout(info_panel)
-        ip_lay.setContentsMargins(8, 6, 8, 6)
-        ip_lay.setSpacing(3)
-
-        self._uptime_lbl = QLabel("UP  --:--")
-        self._uptime_lbl.setFont(QFont("Courier New", 8, QFont.Weight.Bold))
-        self._uptime_lbl.setStyleSheet(f"color: {C.GREEN}; background: transparent; border: none;")
-        ip_lay.addWidget(self._uptime_lbl)
-
-        self._proc_lbl = QLabel("PROC  --")
-        self._proc_lbl.setFont(QFont("Courier New", 8))
-        self._proc_lbl.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent; border: none;")
-        ip_lay.addWidget(self._proc_lbl)
-
-        os_name = {"Windows": "WIN", "Darwin": "macOS", "Linux": "LINUX"}.get(_OS, _OS.upper())
-        os_lbl = QLabel(f"OS  {os_name}")
-        os_lbl.setFont(QFont("Courier New", 8))
-        os_lbl.setStyleSheet(f"color: {C.ACC2}; background: transparent; border: none;")
-        ip_lay.addWidget(os_lbl)
-
-        lay.addWidget(info_panel)
-        lay.addStretch()
-
-        return w
     def _build_right_panel(self) -> QWidget:
         w = QWidget()
         w.setFixedWidth(_RIGHT_W)
@@ -1330,6 +1257,59 @@ class MainWindow(QMainWindow):
         lay = QVBoxLayout(w)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(6)
+
+        # Integrated Clock & Date at the top of the side panel
+        clk_lay = QVBoxLayout()
+        clk_lay.setSpacing(1)
+        self._clock_lbl = QLabel("00:00:00")
+        self._clock_lbl.setFont(QFont("Courier New", 18, QFont.Weight.Bold))
+        self._clock_lbl.setStyleSheet(f"color: {C.PRI}; background: transparent; border: none;")
+        self._clock_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        clk_lay.addWidget(self._clock_lbl)
+
+        self._date_lbl = QLabel("")
+        self._date_lbl.setFont(QFont("Courier New", 8))
+        self._date_lbl.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent; border: none;")
+        self._date_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        clk_lay.addWidget(self._date_lbl)
+        lay.addLayout(clk_lay)
+        lay.addSpacing(4)
+
+        # Compact 2x3 System Monitor Grid
+        grid = QGridLayout()
+        grid.setSpacing(5)
+
+        self._bar_cpu = MetricBar("CPU", C.PRI)
+        self._bar_mem = MetricBar("MEM", C.ACC2)
+        self._bar_net = MetricBar("NET", C.GREEN)
+        self._bar_gpu = MetricBar("GPU", C.ACC)
+        self._bar_tmp = MetricBar("TMP", "#ff6688")
+
+        # Compact Stats Panel
+        info_panel = QWidget()
+        info_panel.setStyleSheet(
+            f"background: rgba(4, 19, 41, 140); border: 1px solid rgba(0, 225, 255, 30); border-radius: 6px;"
+        )
+        ip_lay = QVBoxLayout(info_panel)
+        ip_lay.setContentsMargins(6, 4, 6, 4)
+        ip_lay.setSpacing(1)
+        self._uptime_lbl = QLabel("UP  --:--")
+        self._uptime_lbl.setFont(QFont("Courier New", 7, QFont.Weight.Bold))
+        self._uptime_lbl.setStyleSheet("color: #00ff88; background: transparent; border: none;")
+        ip_lay.addWidget(self._uptime_lbl)
+        self._proc_lbl = QLabel("PROC  --")
+        self._proc_lbl.setFont(QFont("Courier New", 7))
+        self._proc_lbl.setStyleSheet("color: #4ec5e0; background: transparent; border: none;")
+        ip_lay.addWidget(self._proc_lbl)
+
+        grid.addWidget(self._bar_cpu, 0, 0)
+        grid.addWidget(self._bar_mem, 0, 1)
+        grid.addWidget(self._bar_net, 0, 2)
+        grid.addWidget(self._bar_gpu, 1, 0)
+        grid.addWidget(self._bar_tmp, 1, 1)
+        grid.addWidget(info_panel, 1, 2)
+        lay.addLayout(grid)
+        lay.addSpacing(6)
 
         def _sec(txt):
             l = QLabel(f"▸ {txt}")
