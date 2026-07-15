@@ -46,27 +46,27 @@ _OS = platform.system()  # "Windows" | "Darwin" | "Linux"
 
 
 class C:
-    BG        = "#00060a"
-    PANEL     = "#010d14"
-    PANEL2    = "#010f18"
-    BORDER    = "#0d3347"
-    BORDER_B  = "#1a5c7a"
-    BORDER_A  = "#0f4060"
-    PRI       = "#00d4ff"
-    PRI_DIM   = "#007a99"
-    PRI_GHO   = "#001f2e"
+    BG        = "#020b18"
+    PANEL     = "#041329"
+    PANEL2    = "#051730"
+    BORDER    = "#0a274e"
+    BORDER_B  = "#154d8b"
+    BORDER_A  = "#0e3c70"
+    PRI       = "#00e1ff"
+    PRI_DIM   = "#008bb3"
+    PRI_GHO   = "#002b3d"
     ACC       = "#ff6b00"
     ACC2      = "#ffcc00"
     GREEN     = "#00ff88"
     GREEN_D   = "#00aa55"
     RED       = "#ff3355"
     MUTED_C   = "#ff3366"
-    TEXT      = "#8ffcff"
-    TEXT_DIM  = "#3a8a9a"
-    TEXT_MED  = "#5ab8cc"
-    WHITE     = "#d8f8ff"
-    DARK      = "#000d14"
-    BAR_BG    = "#011520"
+    TEXT      = "#bffffd"
+    TEXT_DIM  = "#1f748f"
+    TEXT_MED  = "#4ec5e0"
+    WHITE     = "#ebfaff"
+    DARK      = "#010710"
+    BAR_BG    = "#031226"
 
 
 def qcol(h: str, a: int = 255) -> QColor:
@@ -365,14 +365,18 @@ class HudCanvas(QWidget):
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.fillRect(self.rect(), qcol(C.BG))
-
         W, H = self.width(), self.height()
         cx, cy = W / 2, H / 2
         fw = min(W, H)
 
+        gradient = QRadialGradient(cx, cy, max(W, H) * 0.7)
+        gradient.setColorAt(0.0, QColor("#081b33"))
+        gradient.setColorAt(0.5, QColor("#020b18"))
+        gradient.setColorAt(1.0, QColor("#01050a"))
+        p.fillRect(self.rect(), QBrush(gradient))
+
         # grid dots
-        p.setPen(QPen(qcol(C.PRI_GHO), 1))
+        p.setPen(QPen(qcol(C.PRI_GHO, 70), 1))
         for x in range(0, W, 48):
             for y in range(0, H, 48):
                 p.drawPoint(x, y)
@@ -461,16 +465,34 @@ class HudCanvas(QWidget):
             p.drawPixmap(int(cx - fsz / 2), int(cy - fsz / 2), scaled)
         else:
             orb_r = int(fw * 0.27 * self._scale)
-            oc    = (200, 0, 50) if self.muted else (0, 60, 110)
-            for i in range(8, 0, -1):
-                r2  = int(orb_r * i / 8)
-                frc = i / 8
-                a   = max(0, min(255, int(self._halo * 1.1 * frc)))
-                p.setBrush(QBrush(QColor(int(oc[0]*frc), int(oc[1]*frc), int(oc[2]*frc), a)))
-                p.setPen(Qt.PenStyle.NoPen)
-                p.drawEllipse(QRectF(cx - r2, cy - r2, r2 * 2, r2 * 2))
-            p.setPen(QPen(qcol(C.PRI, min(255, int(self._halo * 2))), 1))
-            p.setFont(QFont("Courier New", 13, QFont.Weight.Bold))
+            grad = QRadialGradient(cx, cy, orb_r)
+            if self.muted:
+                grad.setColorAt(0.0, qcol("#ff3366", 240))
+                grad.setColorAt(0.5, qcol("#aa1133", 140))
+                grad.setColorAt(1.0, qcol("#ff3366", 0))
+            elif self.state == "THINKING":
+                grad.setColorAt(0.0, qcol("#ffcc00", 240))
+                grad.setColorAt(0.5, qcol("#b37700", 140))
+                grad.setColorAt(1.0, qcol("#ffcc00", 0))
+            elif self.state == "LISTENING":
+                grad.setColorAt(0.0, qcol("#00ff88", 240))
+                grad.setColorAt(0.5, qcol("#008844", 140))
+                grad.setColorAt(1.0, qcol("#00ff88", 0))
+            else:
+                grad.setColorAt(0.0, qcol("#00e1ff", 240))
+                grad.setColorAt(0.4, qcol("#005b8b", 140))
+                grad.setColorAt(1.0, qcol("#002b3d", 0))
+            p.setBrush(QBrush(grad))
+            p.setPen(Qt.PenStyle.NoPen)
+            p.drawEllipse(QRectF(cx - orb_r, cy - orb_r, orb_r * 2, orb_r * 2))
+
+            # Outer ring for orb
+            p.setPen(QPen(qcol(C.MUTED_C if self.muted else C.PRI, min(255, int(self._halo * 2))), 1.5))
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.drawEllipse(QRectF(cx - orb_r, cy - orb_r, orb_r * 2, orb_r * 2))
+
+            p.setPen(QPen(qcol(C.WHITE, min(255, int(self._halo * 2.2))), 1))
+            p.setFont(QFont("Courier New", 12, QFont.Weight.Bold))
             p.drawText(QRectF(cx - 80, cy - 14, 160, 28),
                        Qt.AlignmentFlag.AlignCenter, "J.A.R.V.I.S")
 
@@ -591,22 +613,25 @@ class LogWidget(QTextEdit):
         self.setFont(QFont("Courier New", 9))
         self.setStyleSheet(f"""
             QTextEdit {{
-                background: {C.PANEL};
+                background: rgba(4, 19, 41, 140);
                 color: {C.TEXT};
-                border: 1px solid {C.BORDER};
-                border-radius: 4px;
-                padding: 6px;
-                selection-background-color: {C.PRI_GHO};
+                border: 1px solid rgba(0, 225, 255, 40);
+                border-radius: 8px;
+                padding: 8px;
+                selection-background-color: rgba(0, 225, 255, 60);
             }}
             QScrollBar:vertical {{
-                background: {C.BG};
-                width: 8px;
-                border: none;
+                background: transparent;
+                width: 6px;
+                margin: 0;
             }}
             QScrollBar::handle:vertical {{
-                background: {C.BORDER_B};
-                border-radius: 4px;
+                background: rgba(0, 225, 255, 100);
+                border-radius: 3px;
                 min-height: 20px;
+            }}
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+                height: 0px;
             }}
         """)
         self._queue: list[str] = []
@@ -1180,7 +1205,12 @@ class MainWindow(QMainWindow):
     def _build_header(self) -> QWidget:
         w = QWidget()
         w.setFixedHeight(54)
-        w.setStyleSheet(f"background: {C.DARK}; border-bottom: 1px solid {C.BORDER_B};")
+        w.setStyleSheet(f"""
+            QWidget {{
+                background-color: rgba(1, 7, 16, 230);
+                border-bottom: 1px solid rgba(0, 225, 255, 30);
+            }}
+        """)
         lay = QHBoxLayout(w)
         lay.setContentsMargins(16, 0, 16, 0)
 
@@ -1228,7 +1258,12 @@ class MainWindow(QMainWindow):
     def _build_left_panel(self) -> QWidget:
         w = QWidget()
         w.setFixedWidth(_LEFT_W)
-        w.setStyleSheet(f"background: {C.DARK}; border-right: 1px solid {C.BORDER};")
+        w.setStyleSheet(f"""
+            QWidget {{
+                background-color: rgba(1, 7, 16, 210);
+                border-right: 1px solid rgba(0, 225, 255, 30);
+            }}
+        """)
         lay = QVBoxLayout(w)
         lay.setContentsMargins(8, 10, 8, 10)
         lay.setSpacing(6)
@@ -1297,7 +1332,12 @@ class MainWindow(QMainWindow):
     def _build_right_panel(self) -> QWidget:
         w = QWidget()
         w.setFixedWidth(_RIGHT_W)
-        w.setStyleSheet(f"background: {C.DARK}; border-left: 1px solid {C.BORDER};")
+        w.setStyleSheet(f"""
+            QWidget {{
+                background-color: rgba(1, 7, 16, 210);
+                border-left: 1px solid rgba(0, 225, 255, 30);
+            }}
+        """)
         lay = QVBoxLayout(w)
         lay.setContentsMargins(8, 8, 8, 8)
         lay.setSpacing(6)
@@ -1394,7 +1434,12 @@ class MainWindow(QMainWindow):
     def _build_footer(self) -> QWidget:
         w = QWidget()
         w.setFixedHeight(22)
-        w.setStyleSheet(f"background: {C.DARK}; border-top: 1px solid {C.BORDER};")
+        w.setStyleSheet(f"""
+            QWidget {{
+                background-color: rgba(1, 7, 16, 230);
+                border-top: 1px solid rgba(0, 225, 255, 30);
+            }}
+        """)
         lay = QHBoxLayout(w); lay.setContentsMargins(14, 0, 14, 0)
 
         def _fl(txt, color=C.TEXT_MED):
