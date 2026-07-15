@@ -1,0 +1,26 @@
+{
+  "identity": {
+    "city": {
+      "value": "Bhubaneswar, Odisha",
+      "updated": "2026-07-15"
+    }
+  },
+  "preferences": {
+    "favorite_artist": {
+      "value": "The Weeknd",
+      "updated": "2026-07-15"
+    },
+    "favorite_music_genre": {
+      "value": "sad romantic songs",
+      "updated": "2026-07-15"
+    },
+    "favorite_music": {
+      "value": "Save Your Tears by The Weeknd",
+      "updated": "2026-07-15"
+    }
+  },
+  "projects": {},
+  "relationships": {},
+  "wishes": {},
+  "notes": {}
+}
